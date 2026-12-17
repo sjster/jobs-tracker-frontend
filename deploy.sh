@@ -45,10 +45,9 @@ esac
 [[ "$(uname)" == "Darwin" ]] || die "this script is for macOS"
 UV="$(command -v uv)" || die "uv is not installed: https://docs.astral.sh/uv/"
 [[ -f "$SRC/.env" ]] || die "no .env in $SRC (copy .env.example and fill it in)"
-for key in SUPABASE_URL APP_USERNAME APP_PASSWORD_HASH SECRET_KEY OPENCODE_GO_API_KEY; do
+for key in SUPABASE_URL SUPABASE_SECRET_KEY APP_USERNAME APP_PASSWORD_HASH SECRET_KEY OPENCODE_GO_API_KEY; do
   grep -qE "^$key=.+" "$SRC/.env" || die "$key is missing from .env"
 done
-grep -qE "^SUPABASE_(SECRET|SERVICE)_KEY=.+" "$SRC/.env" || die "SUPABASE_SECRET_KEY is missing from .env"
 grep -qE "^COOKIE_SECURE=1" "$SRC/.env" && die "COOKIE_SECURE=1 needs HTTPS; set it to 0 or you cannot log in"
 
 if [[ -z "${BIND_IP:-}" ]]; then

@@ -19,10 +19,8 @@ EXTRA = ("location", "applicants", "posted")
 STATUSES = ("saved", "applied", "rejected", "blocked")
 
 SB = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1/saved_jobs"
-KEY = os.environ.get("SUPABASE_SECRET_KEY") or os.environ["SUPABASE_SERVICE_KEY"]
-SB_HEADERS = {"apikey": KEY, "Content-Type": "application/json"}
-if not KEY.startswith("sb_"):  # legacy JWT service_role keys also need the Bearer header
-    SB_HEADERS["Authorization"] = f"Bearer {KEY}"
+# Supabase secret key (sb_secret_...). Not to be confused with SECRET_KEY, which signs login cookies.
+SB_HEADERS = {"apikey": os.environ["SUPABASE_SECRET_KEY"], "Content-Type": "application/json"}
 
 _fails = {}  # ip -> (count, first_fail_ts); simple brute-force throttle
 
