@@ -190,8 +190,6 @@ def add():
     if r.ok and skipped:
         flash(f"NOT saved: {', '.join(skipped)}. Run migration.sql in Supabase to add the columns.")
     if r.ok:
-            flash("Location, applicants and posted were NOT saved. Run migration.sql in Supabase to add those columns.")
-    if r.ok:
         flash(f"Saved: {job['title']} @ {job['company']}")
     elif r.status_code == 409:
         flash("Already saved, skipped.")
