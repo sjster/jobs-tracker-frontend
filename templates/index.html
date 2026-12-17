@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block top %}
+<div class="top"><h1>Job Saver</h1><div class="actions">
+<button type="button" class="ghost" onclick="toggleTheme()" title="Toggle dark mode">Theme</button>
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Log out</button></form>
+</div></div>{% endblock %}
+{% block body %}
+<div class="card"><h2>Read from a screenshot</h2>
+<form method="post" action="/upload" enctype="multipart/form-data" class="row stack" id="upload">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" required>
+<button>Read screenshot</button></form>
+<div id="progress" hidden><div class="bar" role="progressbar" aria-label="Reading screenshot"><div></div></div>
+<small class="muted" aria-live="polite"></small></div></div>
+
+<div class="card"><h2>Save a job</h2>
+<form method="post" action="/add" class="grid">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input name="url" type="url" placeholder="LinkedIn job URL" required autofocus>
+<div class="row stack"><input name="title" placeholder="Job title" value="{{ draft.title }}" required><input name="company" placeholder="Company" value="{{ draft.company }}" required></div>
+<div class="row stack"><input name="location" placeholder="Location (optional)" value="{{ draft.location }}">
+<input name="applicants" placeholder="Applicants (optional)" value="{{ draft.applicants }}">
+<input name="posted" placeholder="Posted (optional)" value="{{ draft.posted }}">
+<select name="easy_apply" aria-label="Easy Apply">
+{% for v, label in [('', 'Easy Apply: unknown'), ('yes', 'Easy Apply: yes'), ('no', 'Easy Apply: no')] %}<option value="{{ v }}" {% if draft.easy_apply|default('') == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+<button>Add job</button></div></form></div>
+
+<div class="card"><h2>Search</h2>
+<form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Search title or company…" type="search">
+<button>Search</button></form>
+<div class="sub"><h3>{% if q %}{{ jobs|length }} match{{ '' if jobs|length == 1 else 'es' }} for “{{ q }}”{% else %}Recent{% endif %}</h3>
+{% if q %}<a href="/">Clear</a>{% endif %}</div>
+<table><thead><tr><th>Title</th><th>Company</th><th>Status</th><th class="hide-sm">Saved</th></tr></thead><tbody>
+{% for j in jobs %}<tr><td><a href="{{ j.linkedin_job_url }}" target="_blank" rel="noopener noreferrer">{{ j.title }}</a>{% if j.easy_apply %} <span class="badge">Easy Apply</span>{% endif %}</td>
+<td class="muted">{{ j.company }}{% set extra = [j.location, j.posted, (j.applicants ~ ' applicants') if j.applicants else none]|select|join(' · ') %}{% if extra %}<br><small>{{ extra }}</small>{% endif %}</td><td><form method="post" action="/status">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ j.id }}"><input type="hidden" name="q" value="{{ q }}">
+<select name="status" class="status {{ j.status }}" aria-label="Status for {{ j.title }}" onchange="this.form.submit()">
+{% for s in statuses %}<option value="{{ s }}" {% if j.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select><noscript><button>Set</button></noscript></form></td>
+<td class="muted hide-sm">{{ j.created_at[:10] }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">{{ 'No matches.' if q else 'Nothing saved yet.' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<script>
+(function(){
+  var form=document.getElementById("upload"),box=document.getElementById("progress"),timer;
+  var fill=box.querySelector(".bar>div"),label=box.querySelector("small"),button=form.querySelector("button");
+  form.addEventListener("submit",function(){
+    var start=Date.now();box.hidden=false;button.disabled=true;
+    function tick(){
+      var s=(Date.now()-start)/1000;
+      // the model reports no progress, so this is an estimate that approaches 95% and waits there
+      fill.style.width=(95*(1-Math.exp(-s/8))).toFixed(1)+"%";
+      label.textContent=(s<2?"Uploading screenshot…":s<25?"Extracting job details…":"Still working, this one is slow…")+" "+Math.floor(s)+"s";
+    }
+    tick();timer=setInterval(tick,250);
+  });
+  // reset if the browser restores this page from its back/forward cache
+  addEventListener("pageshow",function(){clearInterval(timer);box.hidden=true;button.disabled=false;fill.style.width="0";});
+})();
+</script>
+{% endblock %}
